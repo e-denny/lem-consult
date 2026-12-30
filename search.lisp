@@ -116,13 +116,13 @@ editor error."
   (let ((candidates '()))
     (dolist (match (parse-grep-output output))
       (destructuring-bind (file line content) match
-        (let ((filename (merge-pathnames file directory))
+        (let ((filename (native-path file directory))
               (line line)
               (content (string-trim '(#\Space #\Tab) content)))
           (push (make-candidate
                  (format nil "~A:~D: ~A" file line content)
                  (lambda () (visit-file-line filename line))
-                 :detail (namestring filename))
+                 :detail filename)
                 candidates))))
     (nreverse candidates)))
 
@@ -165,12 +165,12 @@ pattern is read first, then the file:line candidates are listed."
       (when (>= (length candidates) *consult-max-files*)
         (return))
       (unless (zerop (length name))
-        (let* ((relative (enough-namestring name directory))
-               (filename (merge-pathnames name directory)))
+        (let* ((relative name)
+               (filename (native-path name directory)))
           (push (make-candidate
                  relative
-                 (lambda () (find-file filename))
-                 :detail (namestring filename))
+                 (lambda () (visit-file filename))
+                 :detail filename)
                 candidates))))
     (nreverse candidates)))
 

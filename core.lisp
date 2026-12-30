@@ -54,7 +54,8 @@ the command put first (the first line, the first grep match, the first buffer),
 not whichever label happens to be shortest."
   (if (zerop (length input))
       candidates
-      (let ((matched
+      (let* ((candidates (copy-list candidates)) ; COMPLETION-STRINGS may sort it in place
+             (matched
               (if (find-package :lem-orderless)
                   (funcall (find-symbol "ORDERLESS-FILTER" :lem-orderless)
                            input candidates
@@ -131,6 +132,39 @@ input untouched when FILTER is NIL."
 ;;; Locations, used by every command that jumps.
 ;;; ---------------------------------------------------------------------------
 
+(defun native-path (name directory)
+  "NAME, as a program printed it, inside DIRECTORY, as a string.
+Not a Lisp pathname: there, names such as \"[id]\" would be wildcards."
+  (if (uiop:absolute-pathname-p (uiop:parse-native-namestring name))
+      name
+      (concatenate 'string
+                   (uiop:native-namestring (uiop:ensure-directory-pathname directory))
+                   (if (uiop:string-prefix-p "./" name) (subseq name 2) name))))
+
+(defun lem-path (filename)
+  "FILENAME as FIND-FILE-BUFFER wants it: Lem 2.3.0 reads the last part as Lisp."
+  (if (find-symbol "VIRTUAL-DIRECTORY-EXISTS-P" :lem/buffer/file-utils)
+      filename
+      (let ((slash (position #\/ filename :from-end t)))
+        (concatenate 'string
+                     (subseq filename 0 (if slash (1+ slash) 0))
+                     (file-namestring (uiop:parse-native-namestring filename))))))
+
+(defun plain-path-p (filename)
+  "False when Lisp reads a wildcard in FILENAME, such as \"[id]\" or \"*\"."
+  (ignore-errors (not (wild-pathname-p (parse-namestring filename)))))
+
+(defun visit-file (filename)
+  "Show FILENAME, a string from NATIVE-PATH, the way FIND-FILE does: images and
+binary files go to their own viewer, so there may be no buffer.  FIND-FILE says
+that a folder such as \"[id]\" does not exist, so those names go directly."
+  (let* ((path (lem-path filename))
+         (buffer (if (plain-path-p filename)
+                     (execute-find-file *find-file-executor* (get-file-mode path) path)
+                     (find-file-buffer path))))
+    (when (bufferp buffer)
+      (switch-to-buffer buffer))))
+
 (defun goto-location (buffer line &optional column)
   "Switch to BUFFER and put point on LINE (1-based), COLUMN (0-based)."
   (switch-to-buffer buffer)
@@ -140,7 +174,7 @@ input untouched when FILTER is NIL."
 
 (defun visit-file-line (filename line &optional column)
   "Open FILENAME and move to LINE, COLUMN."
-  (let ((buffer (find-file-buffer filename)))
+  (let ((buffer (find-file-buffer (lem-path filename))))
     (goto-location buffer line column)))
 
 (defun project-root-or-buffer-directory ()
