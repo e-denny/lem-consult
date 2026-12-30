@@ -41,10 +41,10 @@
         (let ((candidates '()))
           (dolist (filename (funcall recent-files))
             (when (or (null predicate) (funcall predicate filename))
-              (let ((filename filename))
+              (let ((filename (uiop:native-namestring (pathname filename))))
                 (push (make-candidate
-                       (namestring filename)
-                       (lambda () (find-file filename))
+                       filename
+                       (lambda () (visit-file filename))
                        :detail "recent file")
                       candidates))))
           (nreverse candidates)))))
