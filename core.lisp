@@ -54,7 +54,8 @@ the command put first (the first line, the first grep match, the first buffer),
 not whichever label happens to be shortest."
   (if (zerop (length input))
       candidates
-      (let ((matched
+      (let* ((candidates (copy-list candidates)) ; COMPLETION-STRINGS may sort it in place
+             (matched
               (if (find-package :lem-orderless)
                   (funcall (find-symbol "ORDERLESS-FILTER" :lem-orderless)
                            input candidates
