@@ -92,7 +92,7 @@ guessed at, because a line of stars in a C comment is not a heading."
 (defvar *consult-imenu-rules*
   '((:description "Lisp"
      :modes ("lisp" "clojure" "scheme" "coalton")
-     :regex "^\\(\\s*(?:def\\S+|define-\\S+)\\s+(?:\\(\\s*)?([^\\s()]+)")
+     :regex "^\\(\\s*(?:[^\\s()\":]+::?)?def\\S+\\s+(?:\\(\\s*)?([^\\s()]+)")
     (:description "Python"
      :modes ("python")
      :regex "^\\s*(?:class|def)\\s+([^\\s(:]+)")
