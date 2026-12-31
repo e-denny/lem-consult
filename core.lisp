@@ -65,12 +65,20 @@ not whichever label happens to be shortest."
             matched))))
 
 (defun candidate-completion-items (candidates)
-  "CANDIDATES as completion items for the prompt."
-  (mapcar (lambda (candidate)
-            (lem/completion-mode:make-completion-item
-             :label (candidate-label candidate)
-             :detail (or (candidate-detail candidate) "")))
-          candidates))
+  "CANDIDATES as completion items for the prompt.
+Each one replaces the whole input: without a range Lem replaces only the last
+run of symbol characters, and \"two words\" would leave the first one before
+the candidate, which is then not accepted."
+  (with-point ((start (lem/prompt-window::current-prompt-start-point))
+               (end (lem/prompt-window::current-prompt-start-point)))
+    (buffer-end end)
+    (mapcar (lambda (candidate)
+              (lem/completion-mode:make-completion-item
+               :label (candidate-label candidate)
+               :detail (or (candidate-detail candidate) "")
+               :start start
+               :end end))
+            candidates)))
 
 (defun call-without-history-ordering (function)
   "Call FUNCTION with lem-vertico's history-first ordering turned off.
